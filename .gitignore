@@ -1,0 +1,9 @@
+build/
+*.obj
+*.exe
+*.dll
+
+
+*.bak
+*.swp
+*.swo
