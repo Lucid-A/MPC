@@ -12,3 +12,11 @@ find_package(OSQP REQUIRED)
 find_package(OsqpEigen REQUIRED)
 
 add_subdirectory(test)
+
+add_executable(mpc mpc.cpp)
+target_include_directories(mpc PRIVATE "${CMAKE_SOURCE_DIR}/include")
+target_link_libraries(mpc
+    Eigen3::Eigen
+    osqp::osqp
+    OsqpEigen::OsqpEigen
+)
