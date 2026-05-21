@@ -132,11 +132,9 @@ int main(int argc, char** argv) {
         return 1;
     if (!solver.data()->setUpperBound(_u))
         return 1;
-    // cout << __LINE__ << endl;
-    // instantiate the solver
+
     if (!solver.initSolver())
         return 1;
-    // cout << __LINE__ << endl;
 
     for (int k = 0; k < traj_len - hp; ++k){
         double x_ref = traj_ref(0,k);
@@ -144,42 +142,27 @@ int main(int argc, char** argv) {
         double theta_ref = traj_ref(2,k);
         double v_ref = traj_ref(3,k);
         double w_ref = traj_ref(4,k);
-        // cout << __LINE__ << endl;
 
         Eigen::VectorXd e_k = e_setup(x-x_ref, y-y_ref, theta-theta_ref);
         Eigen::VectorXd u_k_1 = u_setup(v, w);
         Eigen::VectorXd x_k = x_aug_setup(e_k, u_k_1);
-        // cout << __LINE__ << endl;
 
         Eigen::MatrixXd A = A_setup(Ts, v_ref, w_ref);
         Eigen::MatrixXd B = B_setup(Ts);
         Eigen::MatrixXd A_aug = A_aug_setup(A, B);
         Eigen::MatrixXd B_aug = B_aug_setup(B);
-        // cout << __LINE__ << endl;
 
         Eigen::MatrixXd A_pred = A_pred_setup(hp, A_aug);
         Eigen::MatrixXd B_pred = B_pred_setup(hp, A_aug, B_aug);
-        // cout << __LINE__ << endl;
-        // cout << B_pred.transpose().rows() << "x" << B_pred.transpose().cols() << " "
-        //     << Q.rows() << "x" << Q.cols() << " "
-        //     << B_pred.rows() << "x" << B_pred.cols()
-        //     << P.rows() << "x" << P.cols()<< endl;
 
         Eigen::MatrixXd H = 2 * (B_pred.transpose() * Q * B_pred + P);
-        // cout << __LINE__ << endl;
-        // cout << x_k.transpose() << endl;
-        // cout << x_k.rows() << "x" << x_k.cols() << endl;
-        // cout << A_pred.rows() << "x" << A_pred.cols() << endl;
-        // cout << Q.rows() << "x" << Q.cols() << endl;
-        // cout << B_pred.rows() << "x" << B_pred.cols() << endl;
         Eigen::VectorXd q = 2 * x_k.transpose() * A_pred.transpose() * Q * B_pred;
 
-        // cout << __LINE__ << endl;
         Eigen::VectorXd _u_max = Eigen::VectorXd::Zero(2 * hp);
         for (int i = 0; i < hp; ++i) {
             _u_max.segment<2>(2 * i) << v_max - v, w_max - w;
         }
-        // cout << __LINE__ << endl;
+
         Eigen::VectorXd _u_min = Eigen::VectorXd::Zero(2 * hp);
         for (int i = 0; i < hp; ++i) {
             _u_min.segment<2>(2 * i) << v_min - v, w_min - w;
@@ -187,22 +170,16 @@ int main(int argc, char** argv) {
 
         Eigen::VectorXd u_max = Eigen::VectorXd::Zero(4 * hp);
         Eigen::VectorXd u_min = Eigen::VectorXd::Zero(4 * hp);
-        // cout << __LINE__ << endl;
         u_max <<  du_max, _u_max;
         u_min << -du_max, _u_min;
 
         H_sparse = H.sparseView();
         R_sparse = R.sparseView();
 
-    // cout << __LINE__ << endl;
         solver.updateHessianMatrix(H_sparse);
-    // cout << __LINE__ << endl;
         solver.updateGradient(q);
-    // cout << __LINE__ << endl;
         solver.updateLinearConstraintsMatrix(R_sparse);
-    // cout << __LINE__ << endl;
         solver.updateLowerBound(u_min);
-    // cout << __LINE__ << endl;
         solver.updateUpperBound(u_max);
 
         // controller input and QPSolution vector
